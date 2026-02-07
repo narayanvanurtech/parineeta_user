@@ -1,9 +1,14 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Heart, ShoppingBag, X, Share2, ArrowLeft, Loader2, Image as ImageIcon, Trash2, Eye } from 'lucide-react';
-import { getWishlist, removeFromWishlistAPI, moveWishlistItemToCart } from '@/app/api/wishlist.api';
+import { ShoppingBag, X, Share2, ArrowLeft, Loader2, Image as ImageIcon, Trash2, Eye } from 'lucide-react';
+import { getWishlist, removeFromWishlistAPI, moveWishlistItemToCart, removeAllWishlist } from '@/app/api/wishlist.api';
 import { getProductById } from '@/app/api/order.api';
+import { FiShoppingBag } from 'react-icons/fi';
+import axios from 'axios';
+import { API_BASE_URL } from '@/components/ApiUrl';
+import { toast } from 'sonner';
+import CartOverlay from '@/components/CartOverlay';
 
 
 // ✅ Define Product Type
@@ -47,7 +52,8 @@ export default function WishlistPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error' | ''; text: string }>({ type: '', text: '' });
   const [isClient, setIsClient] = useState(false);
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
-
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const quantity=1
   // ✅ Fallback images
   const getFallbackImage = (attempt = 0) => {
     const fallbacks = [
@@ -60,6 +66,8 @@ export default function WishlistPage() {
     return fallbacks[attempt] || fallbacks[fallbacks.length - 1];
   };
 
+
+  console.log("wishlist items",wishlistItems)
   // ✅ Image error handler
   const handleImageError = (itemId: string, currentSrc: string, attempt = 0) => {
     console.warn(`🖼️ Image failed to load: ${currentSrc} for item ${itemId}, attempt ${attempt}`);
@@ -78,75 +86,48 @@ export default function WishlistPage() {
   };
 
   // ✅ Load wishlist with product details
-  const loadWishlistItems = async () => {
-    try {
-      setLoading(true);
-      console.log('🔄 Loading wishlist items...');
-      
-      const result = await getWishlist();
-      console.log('📦 Wishlist API response:', result);
+ const loadWishlistItems = async () => {
+  try {
+    setLoading(true);
 
-      if (result.success && Array.isArray(result.wishlist)) {
-        // Transform items and fetch fresh product details
-        const transformedItems = await Promise.all(
-          result.wishlist.map(async (item: any) => {
-            const product = item.product || item;
-            const productId = product._id || product.productId;
-            
-            try {
-              // Fetch fresh product details
-              const productDetails = await getProductById(productId);
-              
-              return {
-                id: item._id || item.id,
-                productId: productId,
-                name: productDetails.name || product.name || 'Unknown Product',
-                price: productDetails.price || product.price || 0,
-                image: productDetails.image || product.images?.[0] || product.image || getFallbackImage(0),
-                category: productDetails.category || product.category || 'General',
-                originalPrice: productDetails.originalPrice || product.originalPrice || Math.round((productDetails.price || product.price || 0) * 1.2),
-                discount: productDetails.discount || product.discount || 0,
-                inStock: productDetails.inStock !== undefined ? productDetails.inStock : product.inStock !== undefined ? product.inStock : true,
-                stockQuantity: productDetails.stockQuantity || product.stockQuantity,
-                occasion: productDetails.occasion || product.occasion || 'Festival',
-                color: productDetails.color || product.color || 'Multi',
-                productDetails: productDetails
-              };
-            } catch (error) {
-              console.warn(`⚠️ Could not fetch details for product ${productId}:`, error);
-              // Fallback to existing data
-              return {
-                id: item._id || item.id,
-                productId: productId,
-                name: product.name || 'Unknown Product',
-                price: product.price || 0,
-                image: product.images?.[0] || product.image || getFallbackImage(0),
-                category: product.category || 'General',
-                originalPrice: product.originalPrice || Math.round((product.price || 0) * 1.2),
-                discount: product.discount || 0,
-                inStock: product.inStock !== undefined ? product.inStock : true,
-                stockQuantity: product.stockQuantity,
-                occasion: product.occasion || 'Festival',
-                color: product.color || 'Multi'
-              };
-            }
-          })
-        );
+    const result = await getWishlist();
 
-        console.log('✅ Transformed wishlist items:', transformedItems);
-        setWishlistItems(transformedItems);
-      } else {
-        console.warn('❌ No wishlist items found or invalid response structure');
-        setWishlistItems([]);
-      }
-    } catch (error) {
-      console.error('❌ Error loading wishlist:', error);
-      setMessage({ type: 'error', text: 'Failed to load wishlist. Please try again.' });
+    if (!result.success || !Array.isArray(result.wishlist)) {
       setWishlistItems([]);
-    } finally {
-      setLoading(false);
+      return;
     }
-  };
+       
+    const mapped: WishlistItem[] = result.wishlist.map((item: any) => {
+      const product = item.product;
+      
+      const variant = product.variants?.[0];
+      const size = variant?.sizes?.[0];
+
+      return {
+        id: item._id,                     // wishlist id
+        productId: product._id,
+        name: product.name,
+        image: variant?.images?.[0] || '',
+        variantId:variant._id,
+        category: product.category,
+        price: size?.finalPrice ?? size?.price ?? 0,
+        originalPrice: size?.price ?? 0,
+        discount: size?.discount ?? 0,
+        inStock: (size?.stock ?? 0) > 0,
+        stockQuantity: size?.stock ?? 0,
+      };
+    });
+
+    setWishlistItems(mapped);
+  } catch (err) {
+    console.error(err);
+    setWishlistItems([]);
+  } finally {
+    setLoading(false);
+  }
+};
+
+
 
   // ✅ Initialize on client
   useEffect(() => {
@@ -175,8 +156,8 @@ export default function WishlistPage() {
   // ✅ Remove from wishlist
  // ✅ Change this function to use wishlist item ID instead of product ID
 const removeFromWishlistHandler = async (wishlistItemId: string) => {
-  if (processingItems.has(wishlistItemId)) return;
-  setProcessingItems((prev) => new Set(prev).add(wishlistItemId));
+
+  console.log(wishlistItemId)
 
   try {
     console.log('🗑️ Removing wishlist item:', wishlistItemId);
@@ -201,90 +182,38 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
     });
   }
 };
-
+  const openCart = () => setIsCartOpen(true);
+  const closeCart = () => setIsCartOpen(false);
   // ✅ Move to cart with product validation
-  const moveToCart = async (item: WishlistItem) => {
-  console.log("🛒 [FRONTEND] Moving to cart:", {
-    wishlistItemId: item.id,     // Wishlist document ID - SEND THIS
-    productId: item.productId,   // Product ID - NOT this
-    name: item.name
-  });
+   const moveToCart = async (product) => {
   
-  if (processingItems.has(item.id)) return;
-  setProcessingItems((prev) => new Set(prev).add(item.id));
-  setMessage({ type: '', text: '' });
-
-  try {
-    // Check product availability
-    let productDetails = item.productDetails;
-    if (!productDetails) {
+      const token = localStorage.getItem("token");
+  
       try {
-        productDetails = await getProductById(item.productId);
-      } catch (error) {
-        console.warn('⚠️ Could not fetch fresh product details');
+       await axios.post(
+    `${API_BASE_URL}/cart/add`,
+    {
+      productId: product.productId,
+      variantId: product.variantId,
+      quantity,
+    },
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      withCredentials: true,
+    }
+  );
+  
+  
+  
+        toast.success("Added to cart");
+        
+  
+        setTimeout(() => openCart(), 300);
+      } catch (error: any) {
+        toast.error("Failed to add to cart");
+        console.error("ADD TO CART ERROR ❌", error.response?.data || error);
       }
-    }
-    
-    if (productDetails) {
-      if (productDetails.inStock === false) {
-        setMessage({ type: 'error', text: 'This product is out of stock' });
-        return;
-      }
-      
-      if (productDetails.stockQuantity !== undefined && productDetails.stockQuantity <= 0) {
-        setMessage({ type: 'error', text: 'This product is out of stock' });
-        return;
-      }
-    }
-    
-    // ✅ CORRECT: Send wishlist item ID (item.id), not product ID
-    console.log('📤 Sending wishlistItemId to backend:', item.id);
-    const result = await moveWishlistItemToCart(item.id); // Changed from item.productId to item.id
-    
-    if (result.success) {
-      // Remove from wishlist
-      setWishlistItems(prev => prev.filter(i => i.id !== item.id));
-      
-      // Trigger updates
-      window.dispatchEvent(new CustomEvent('wishlistUpdated'));
-      window.dispatchEvent(new CustomEvent('cartUpdated'));
-      
-      setMessage({ 
-        type: 'success', 
-        text: `Moved "${item.name}" to cart!` 
-      });
-      console.log('✅ Successfully moved item to cart');
-    } else {
-      setMessage({ 
-        type: 'error', 
-        text: result.error || 'Failed to move item to cart' 
-      });
-    }
-  } catch (err: any) {
-    console.error('❌ Error in moveToCart:', err);
-    
-    let errorMessage = 'Failed to move item to cart';
-    if (err.message.includes('stock')) {
-      errorMessage = 'Product is out of stock';
-    } else if (err.message.includes('already')) {
-      errorMessage = 'Item is already in your cart';
-    } else if (err.message.includes('unauthorized') || err.message.includes('token')) {
-      errorMessage = 'Please login to add items to cart';
-      router.push('/auth/login');
-    } else if (err.message.includes('404')) {
-      errorMessage = 'Item not found in wishlist';
-    }
-    
-    setMessage({ type: 'error', text: errorMessage });
-  } finally {
-    setProcessingItems((prev) => {
-      const newSet = new Set(prev);
-      newSet.delete(item.id);
-      return newSet;
-    });
-  }
-};
-
+    };
   // ✅ Quick add to cart (alternative to move)
   // const quickAddToCart = async (item: WishlistItem) => {
   //   if (processingItems.has(item.productId)) return;
@@ -330,22 +259,36 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
   // };
 
   // ✅ Clear entire wishlist
- const clearAll = async () => {
-  if (!confirm('Are you sure you want to clear your entire wishlist?')) return;
+const clearAll = async () => {
+  if (!wishlistItems.length) return;
+
+  if (!confirm("Are you sure you want to clear your entire wishlist?")) return;
 
   try {
-    console.log('🧹 Clearing entire wishlist...');
-    // Use wishlist item IDs instead of product IDs
-    const removePromises = wishlistItems.map(item => 
-      removeFromWishlistAPI(item.id) // Changed from item.productId
-    );
-    const results = await Promise.all(removePromises);
-    } catch (err) {
-      console.error('❌ Error clearing wishlist:', err);
-      setMessage({ type: 'error', text: 'Failed to clear wishlist' });
-    }
-  };
+    setLoading(true);
 
+    await removeAllWishlist(); // ✅ CALL ONLY ONCE
+
+    // ✅ INSTANT UI UPDATE
+    setWishlistItems([]);
+
+    // ✅ CLEAR PROCESSING STATE
+    setProcessingItems(new Set());
+
+    // ✅ NOTIFY OTHER COMPONENTS
+    window.dispatchEvent(new CustomEvent("wishlistUpdated"));
+
+    toast.success("Wishlist cleared successfully");
+  } catch (err) {
+    console.error("❌ Error clearing wishlist:", err);
+    toast.error("Failed to clear wishlist");
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+  
   // ✅ Share item
   const shareItem = async (item: WishlistItem) => {
     if (!isClient) return;
@@ -376,17 +319,20 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
     }
   };
 
-  // ✅ View product details
-  const viewProductDetails = (productId: string) => {
-    router.push(`/product/${productId}`);
-  };
+  const goToProduct = (productId: string, variantId: string) => {
+  router.push(`/product/${productId}/${variantId}`);
+
+};
+
+
+
 
   // ✅ Calculate total savings
-  const calculateTotalSavings = () => {
-    return wishlistItems.reduce((total, item) => {
-      return total + (item.originalPrice - item.price);
-    }, 0);
-  };
+  // const calculateTotalSavings = () => {
+  //   return wishlistItems.reduce((total, item) => {
+  //     return total + (item.originalPrice - item.price);
+  //   }, 0);
+  // };
 
   // ✅ Go back to shopping
   const goBack = () => router.push('/');
@@ -413,6 +359,10 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
       </div>
     );
   }
+
+
+    const formatPrice = (price: number) =>
+    isClient ? price.toLocaleString() : price.toString();
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] pb-16">
@@ -454,11 +404,11 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
           <div className="flex items-center gap-4">
             <div className="text-right">
               <p className="text-sm text-gray-600">{wishlistItems.length} items</p>
-              {calculateTotalSavings() > 0 && (
+              {/* {calculateTotalSavings() > 0 && (
                 <p className="text-sm font-medium text-green-600">
                   Total Savings: ₹{calculateTotalSavings().toLocaleString()}
                 </p>
-              )}
+              )} */}
             </div>
           </div>
         </div>
@@ -466,7 +416,7 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
         {/* Empty Wishlist */}
         {wishlistItems.length === 0 ? (
           <div className="text-center py-16 md:py-24 bg-white rounded-2xl shadow-sm">
-            <Heart className="w-20 h-20 text-gray-300 mx-auto mb-6" />
+            <Eye className="w-20 h-20 text-gray-300 mx-auto mb-6" />
             <h2 className="text-2xl font-semibold text-gray-800 mb-3">
               Your wishlist is empty
             </h2>
@@ -495,12 +445,13 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
                 </div>
                 <div className="flex gap-3">
                   <button
-                    onClick={clearAll}
-                    className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition font-medium flex items-center gap-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Clear All
-                  </button>
+  onClick={clearAll}
+  className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition font-medium flex items-center gap-2"
+>
+  <Trash2 className="w-4 h-4" />
+  Clear All
+</button>
+
                  <button
   onClick={() => {
     // Move all items to cart
@@ -521,174 +472,77 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
             </div>
 
             {/* Wishlist Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {wishlistItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden group"
-                >
-                  {/* Image Container */}
-                  <div className="relative aspect-[3/4] bg-gray-50 overflow-hidden">
-                    {failedImages.has(item.id) ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 p-4">
-                        <ImageIcon className="w-12 h-12 text-gray-400 mb-3" />
-                        <p className="text-sm text-gray-500 text-center">Image not available</p>
-                      </div>
-                    ) : (
-                      <>
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
-                          onError={(e) => {
-                            const target = e.target as HTMLImageElement;
-                            handleImageError(item.id, target.src, 0);
-                          }}
-                          loading="lazy"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                      </>
-                    )}
-                    
-                    {/* Quick actions */}
-                    <div className="absolute top-3 right-3 flex flex-col gap-2">
-                      <button
-                        onClick={() => removeFromWishlistHandler(item.id)} // CORRECT - use wishlist item ID
-  disabled={processingItems.has(item.id)}
-                        className="bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-lg hover:bg-red-50 hover:text-red-600 transition disabled:opacity-50"
-                        title="Remove from wishlist"
-                      >
-                        {processingItems.has(item.productId) ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <X className="w-4 h-4" />
-                        )}
-                      </button>
-                      
-                      <button
-                        onClick={() => viewProductDetails(item.productId)}
-                        className="bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-lg hover:bg-blue-50 hover:text-blue-600 transition"
-                        title="View product details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    </div>
-                    
-                    {/* Stock badge */}
-                    {!item.inStock && (
-                      <div className="absolute top-3 left-3">
-                        <span className="px-2 py-1 bg-red-500 text-white text-xs font-medium rounded-full">
-                          Out of Stock
-                        </span>
-                      </div>
-                    )}
-                    
-                    {/* Discount badge */}
-                    {item.discount > 0 && (
-                      <div className="absolute bottom-3 left-3">
-                        <span className="px-2 py-1 bg-amber-600 text-white text-xs font-bold rounded-full">
-                          Save {Math.round((item.discount / item.originalPrice) * 100)}%
-                        </span>
-                      </div>
-                    )}
-                  </div>
+        
+<div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+ {wishlistItems.map((product) => (
+  <div
+    key={product.id}
+    className="group bg-white relative rounded-md overflow-hidden cursor-pointer
+               transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+  >
 
-                  {/* Product Info */}
-                  <div className="p-4">
-                    {/* Category & Color */}
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded">
-                        {item.category}
-                      </span>
-                      {item.color && (
-                        <span className="text-xs text-gray-500 flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-full bg-current" />
-                          {item.color}
-                        </span>
-                      )}
-                    </div>
-                    
-                    {/* Product Name */}
-                    <h3 
-                      onClick={() => viewProductDetails(item.productId)}
-                      className="text-gray-900 font-medium line-clamp-2 mb-2 hover:text-amber-600 transition cursor-pointer"
-                    >
-                      {item.name}
-                    </h3>
-                    
-                    {/* Price */}
-                    <div className="flex items-center gap-2 mb-4">
-                      <span className="text-lg font-bold text-gray-900">
-                        ₹{isClient ? item.price.toLocaleString() : item.price}
-                      </span>
-                      {item.originalPrice > item.price && (
-                        <>
-                          <span className="text-sm text-gray-500 line-through">
-                            ₹{isClient ? item.originalPrice.toLocaleString() : item.originalPrice}
-                          </span>
-                          <span className="text-sm font-medium text-green-600">
-                            Save ₹{(item.originalPrice - item.price).toLocaleString()}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    
-                    {/* Action Buttons */}
-                    <div className="flex gap-2">
-                      {/* Remove Button */}
-                      <button
-                        onClick={() => removeFromWishlistHandler(item.productId)}
-                        disabled={processingItems.has(item.id)}
-                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 hover:text-red-600 transition disabled:opacity-50 text-sm font-medium"
-                      >
-                        {processingItems.has(item.id) ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <>
-                            <Trash2 className="w-4 h-4" />
-                            Remove
-                          </>
-                        )}
-                      </button>
-                      
-                      {/* Add to Cart Button */}
-                    <button
-  onClick={() => moveToCart(item)}
-  disabled={processingItems.has(item.id) || !item.inStock}
-  className="flex-1 bg-amber-600 text-white rounded-lg py-2 flex items-center justify-center gap-2 hover:bg-amber-700 transition disabled:opacity-50 text-sm font-medium"
-  title={!item.inStock ? "Out of stock" : "Move to cart"}
->
-  {processingItems.has(item.id) ? (
-    <Loader2 className="w-4 h-4 animate-spin" />
-  ) : (
-    <>
-      <ShoppingBag className="w-4 h-4" />
-      {item.inStock ? "Move to Cart" : "Out of Stock"}
-    </>
-  )}
-</button>
-                      
-                      {/* Share Button */}
-                      <button
-                        onClick={() => shareItem(item)}
-                        className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition"
-                        title="Share product"
-                      >
-                        <Share2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    
-                    {/* Quick View on Mobile */}
-                    <button
-                      onClick={() => viewProductDetails(item.productId)}
-                      className="w-full mt-3 py-2 text-center text-sm text-amber-600 hover:text-amber-700 font-medium border border-amber-200 rounded-lg hover:border-amber-300 transition md:hidden"
-                    >
-                      Quick View
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+    {/* ACTION ICONS */}
+    <div className="absolute top-2 right-2 z-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition">
+      <button  onClick={() =>
+      
+      goToProduct(product.productId, product.variantId)
+    }
+       
+        className="bg-white p-1.5 rounded-full shadow"
+      >
+        <Eye className="w-4 h-4" />
+      </button>
+
+      <button
+        onClick={(e) => {
+        
+          removeFromWishlistHandler(product.productId);
+        }}
+        className="bg-white p-1.5 rounded-full shadow"
+      >
+        <X className="w-4 h-4 text-red-600" />
+      </button>
+    </div>
+
+    {/* IMAGE */}
+    <div className="aspect-[3/4] overflow-hidden">
+      <img
+        src={product.image}
+        alt={product.name}
+        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+      />
+    </div>
+
+    {/* CONTENT */}
+    <div className="p-3 space-y-2">
+      <h3 className="text-sm font-semibold text-[#AF8B15] line-clamp-2">
+        {product.name}
+      </h3>
+
+      <div className="flex justify-between items-end gap-2">
+        <div>
+          <p className="font-bold">₹{formatPrice(product.price)}</p>
+          {product.discount > 0 && (
+            <p className="text-xs text-gray-400 line-through">
+              ₹{formatPrice(product.originalPrice)}
+            </p>
+          )}
+        </div>
+
+        <button
+          onClick={() => moveToCart(product)}
+          disabled={!product.inStock}
+          className="bg-[#AF8B15] text-white px-3 py-1.5 text-xs rounded"
+        >
+         Move to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+))}
+
+</div>
+
 
             {/* Footer Summary */}
             <div className="mt-8 bg-white rounded-xl shadow-sm p-6">
@@ -709,7 +563,7 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
                     Continue Shopping
                   </button>
                   <button
-                    onClick={() => router.push('/cart')}
+                    onClick={()=>openCart()}
                     disabled={wishlistItems.length === 0}
                     className="px-6 py-2 bg-gray-900 text-white rounded-lg hover:bg-black transition font-medium disabled:opacity-50"
                   >
@@ -741,6 +595,8 @@ const removeFromWishlistHandler = async (wishlistItemId: string) => {
           </div>
         </div>
       )}
+      {isCartOpen && <CartOverlay onClose={closeCart} />}
     </div>
+    
   );
 }

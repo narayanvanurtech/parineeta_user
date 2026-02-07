@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, X, Minus, Plus } from "lucide-react";
-import { FiShoppingBag } from "react-icons/fi";
+import { ChevronDown, X, Minus, Plus, Heart } from "lucide-react";
+import { FiHeart, FiShoppingBag } from "react-icons/fi";
 import { isLoggedIn } from "@/utils/auth";
 import axios from "axios";
 import { API_BASE_URL } from "./ApiUrl";
@@ -68,7 +68,15 @@ export default function ProductGrid({
   const [popupImage, setPopupImage] = useState("");
   const [popupPrice, setPopupPrice] = useState(0);
   const [isClient, setIsClient] = useState(false);
+const [wishlist, setWishlist] = useState([]);
 
+const toggleWishlist = (id) => {
+  setWishlist(prev =>
+    prev.includes(id)
+      ? prev.filter(x => x !== id)
+      : [...prev, id]
+  );
+};
 
 const goToProduct = (productId: string, variantId: string) => {
   router.push(`/product/${productId}/${variantId}`);
@@ -136,7 +144,24 @@ const openPopup = (product: UIProduct) => {
   setShowPopup(true);
 };
 
-console.log(sortedProducts)
+const handleWishList =async (productId) =>{
+  const token = localStorage.getItem("token")
+      try {
+        const res =  await axios.post(`${API_BASE_URL}/wishlist/add`,{productId},{
+          headers:{
+            "Authorization":`Bearer ${token}`
+          },
+          withCredentials:true
+         })
+      if(res.data.success){
+        toast.success(res.data.message || res.error)
+      }
+      } catch (error) {
+        toast.error("Failed to Add Wishlist")
+      }
+}
+
+
 
   return (
     <>
@@ -171,66 +196,108 @@ console.log(sortedProducts)
 
           {/* Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {sortedProducts.map((product) => (
-              <div
-                key={product.id}
-                className="bg-white rounded-md overflow-hidden cursor-pointer"
-                onClick={() =>
-  goToProduct(product.productId, product.variantId)
-}
+           {sortedProducts.map((product) => (
+  <div
+    key={product.id}
+    className="
+      group
+      bg-white relative rounded-md overflow-hidden cursor-pointer
+      transition-all duration-300
+      hover:-translate-y-1
+      hover:shadow-2xl
+    "
+    onClick={() =>
+      goToProduct(product.productId, product.variantId)
+    }
+  >
 
-              >
-                {/* IMAGE */}
-                <div className="aspect-[3/4] overflow-hidden">
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                  />
-                </div>
+    {/* ❤️ HEART BUTTON */}
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleWishlist(product.id);
+        handleWishList(product.productId)
+      }}
+      className="
+        absolute bottom-26 right-3 z-10
+        bg-white/90 hover:bg-white
+        p-2.5 rounded-full shadow-md
+        transition hover:scale-110
+      "
+    >
+      <Heart
+        size={18}
+        className={
+          wishlist.includes(product.id)
+            ? "text-red-500 fill-red-500"
+            : "text-zinc-700"
+        }
+      />
+    </button>
 
-                {/* CONTENT */}
-                <div className="p-2 sm:p-3 space-y-1.5 sm:space-y-2">
-                  <h3 className="text-xs sm:text-sm font-semibold text-[#AF8B15] line-clamp-2">
-                    {product.name}
-                  </h3>
+    {/* IMAGE */}
+    <div className="aspect-[3/4] overflow-hidden">
+      <img
+        src={product.image}
+        alt={product.name}
+        className="
+          w-full h-full object-cover
+          transition-transform duration-500
+          group-hover:scale-110
+        "
+      />
+    </div>
 
-                  {/* PRICE + DISCOUNT + BUTTON */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm sm:text-base">
-                          ₹{formatPrice(product.price)}
-                        </span>
-                        {product.discount > 0 && (
-                          <span className="text-xs text-green-600 font-semibold">
-                            {product.discount}% OFF
-                          </span>
-                        )}
-                      </div>
-                      {product.discount > 0 && (
-                        <span className="text-xs text-gray-400 line-through">
-                          ₹{formatPrice(product.originalPrice)}
-                        </span>
-                      )}
-                    </div>
+    {/* CONTENT */}
+    <div className="p-2 sm:p-3 space-y-1.5 sm:space-y-2">
+      <h3 className="text-xs sm:text-sm font-semibold text-[#AF8B15] line-clamp-2">
+        {product.name}
+      </h3>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openPopup(product);
-                      }}
-                      className="bg-[#AF8B15] text-white px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs rounded w-full sm:w-auto"
-                    >
-                      <div className="flex items-center gap-2 justify-center">
-                        <FiShoppingBag className="w-3 h-3" />
-                        <span>Add to Cart</span>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+      {/* PRICE + DISCOUNT + BUTTON */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-sm sm:text-base">
+              ₹{formatPrice(product.price)}
+            </span>
+            {product.discount > 0 && (
+              <span className="text-xs text-green-600 font-semibold">
+                {product.discount}% OFF
+              </span>
+            )}
+          </div>
+
+          {product.discount > 0 && (
+            <span className="text-xs text-gray-400 line-through">
+              ₹{formatPrice(product.originalPrice)}
+            </span>
+          )}
+        </div>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            openPopup(product);
+          }}
+          className="
+            bg-[#AF8B15] text-white
+            px-2 sm:px-3 py-1.5
+            text-[10px] sm:text-xs
+            rounded w-full sm:w-auto
+            transition hover:brightness-110
+          "
+        >
+          <div className="flex items-center gap-2 justify-center">
+            <FiShoppingBag className="w-3 h-3" />
+            <span>Add to Cart</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+))}
+
           </div>
         </div>
 

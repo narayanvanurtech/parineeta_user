@@ -121,6 +121,29 @@ export const moveWishlistItemToCart = async (id: string) => {
   }
 };
 
+export const removeAllWishlist = async ()=>{
+ try {
+ 
+    
+    const response = await api.delete(`wishlist/clear`);
+    
+    console.log('All Wishlist product deleted successfully ', response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error('❌ moveWishlistItemToCart error:', {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      data: error.response?.data,
+      message: error.message
+    });
+    
+    return { 
+      success: false, 
+      error: error.response?.data?.error || error.message 
+    };
+  }
+}
+
 
 
 
