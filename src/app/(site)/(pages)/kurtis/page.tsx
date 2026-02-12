@@ -1,158 +1,186 @@
-'use client'
+"use client";
 
-import { Menu } from 'lucide-react'
-import ProductFilterSidebar from '@/components/ProductFilterSidebar'
-import ProductGrid from '@/components/ProductGrid'
-import { useProductFilter } from '@/hooks/useProductFilter'
-import { useEffect, useState } from 'react'
-import axios from 'axios'
-import { API_BASE_URL } from '@/components/ApiUrl'
+import { Menu } from "lucide-react";
+import ProductFilterSidebar from "@/components/ProductFilterSidebar";
+import ProductGrid from "@/components/ProductGrid";
+import { useProductFilter } from "@/hooks/useProductFilter";
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { API_BASE_URL } from "@/components/ApiUrl";
 
 export default function SareePage() {
-  const [products, setProducts] = useState<any[]>([])
-  const [categories, setCategories] = useState<any[]>([])
-  const [colors, setColors] = useState<any[]>([])
+  const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [colors, setColors] = useState<any[]>([]);
 
   /* ================= MAP BACKEND → UI ================= */
 
- /* ================= MAP BACKEND → UI ================= */
+  /* ================= MAP BACKEND → UI ================= */
 
- 
+  const mapBackendProductsToUI = (backendProducts: any[]) => {
+    return backendProducts.flatMap((product) => {
+      if (!product.variants?.length) return [];
 
-const mapBackendProductsToUI = (backendProducts: any[]) => {
-  return backendProducts.flatMap((product) => {
-    if (!product.variants?.length) return []
+      return product.variants
+        .map((variant: any) => {
+          if (!variant.sizes?.length) return null;
 
-    return product.variants.map((variant: any) => {
-      if (!variant.sizes?.length) return null
+          const prices = variant.sizes.map((s: any) => s.finalPrice);
 
-      const prices = variant.sizes.map((s: any) => s.finalPrice)
+          const minPrice = Math.min(...prices);
+          const maxPrice = Math.max(...prices);
 
-      const minPrice = Math.min(...prices)
-      const maxPrice = Math.max(...prices)
+          const defaultSize = variant.sizes[0];
 
-      const defaultSize = variant.sizes[0]
+          return {
+            id: `${product._id}-${variant._id}`,
 
-      return {
-        id: `${product._id}-${variant._id}`,
+            productId: product._id,
+            variantId: variant._id,
 
-        productId: product._id,
-        variantId: variant._id,
+            name: product.name,
+            description: product.description,
+            category: product.category,
+            subcategory: product.subcategory,
 
-        name: product.name,
-        description: product.description,
-        category: product.category,
-        subcategory: product.subcategory,
+            /* card display price (does NOT affect filtering) */
+            price: defaultSize.finalPrice,
+            originalPrice: defaultSize.price,
+            discount: defaultSize.discount,
 
-        /* card display price (does NOT affect filtering) */
-        price: defaultSize.finalPrice,
-        originalPrice: defaultSize.price,
-        discount: defaultSize.discount,
+            /* 🔥 IMPORTANT FOR FILTER */
+            minPrice,
+            maxPrice,
 
-        /* 🔥 IMPORTANT FOR FILTER */
-        minPrice,
-        maxPrice,
+            stock: variant.sizes.reduce(
+              (total: number, s: any) => total + s.stock,
+              0,
+            ),
 
-        stock: variant.sizes.reduce(
-          (total: number, s: any) => total + s.stock,
-          0
-        ),
+            image: variant.images?.[0] || "",
+            images: variant.images || [],
 
-        image: variant.images?.[0] || "",
-        images: variant.images || [],
+            color: variant.color,
 
-        color: variant.color,
+            sizes: variant.sizes.map((s: any) => ({
+              id: s._id,
+              size: s.size,
+              stock: s.stock,
+              price: s.price,
+              discount: s.discount,
+              finalPrice: s.finalPrice,
+            })),
 
-        sizes: variant.sizes.map((s: any) => ({
-          id: s._id,
-          size: s.size,
-          stock: s.stock,
-          price: s.price,
-          discount: s.discount,
-          finalPrice: s.finalPrice,
-        })),
+            colors: product.colors,
+          };
+        })
+        .filter(Boolean);
+    });
+  };
 
-        colors: product.colors,
-      }
-    }).filter(Boolean)
-  })
-}
-
-
+  /* ================= FETCH PRODUCTS ================= */
 
   /* ================= FETCH PRODUCTS ================= */
 
   useEffect(() => {
     const fetchProducts = async () => {
-      const res = await axios.get(`${API_BASE_URL}/products`)
-      const uiProducts = mapBackendProductsToUI(res.data.products)
-      setProducts(uiProducts)
-    }
+      try {
+        const res = await axios.get(`${API_BASE_URL}/products`);
 
-    fetchProducts()
-  }, [])
+        const backendProducts = res.data.products || [];
+
+        // ✅ FILTER BY coreCategory = Sarees
+        const sareeProducts = backendProducts.filter(
+          (p: any) =>
+            p.coreCategory && p.coreCategory.toLowerCase() === "sarees",
+        );
+
+        // ✅ MAP ONLY SAREE PRODUCTS
+        const uiProducts = mapBackendProductsToUI(sareeProducts);
+
+        setProducts(uiProducts);
+      } catch (err) {
+        console.error("Product fetch error:", err);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   /* ================= FETCH CATEGORIES ================= */
 
   useEffect(() => {
-    if (!products.length) return
+    if (!products.length) return;
 
     const fetchCategories = async () => {
-      const res = await axios.get(`${API_BASE_URL}/categories`)
-      const backendCategories = res.data.categories
+      try {
+        const res = await axios.get(`${API_BASE_URL}/categories`);
+        const backendCategories = res.data.categories || [];
 
-      const categoryCountMap: Record<string, number> = {}
+     
+        const sareeCategories = backendCategories.filter(
+          (cat: any) =>
+            cat.coreCategory && cat.coreCategory.toLowerCase() === "sarees",
+        );
 
-      products.forEach((p) => {
-        categoryCountMap[p.category] =
-          (categoryCountMap[p.category] || 0) + 1
-      })
+      
+        const categoryCountMap: Record<string, number> = {};
 
-      const mappedCategories = backendCategories.map((cat: any) => ({
-        name: cat.name,
-        count: categoryCountMap[cat.name] || 0,
-      }))
+        products.forEach((p) => {
+          if (!p.category) return;
+          categoryCountMap[p.category] =
+            (categoryCountMap[p.category] || 0) + 1;
+        });
 
-      const updatedWithAll = [
-        { name: 'All', count: products.length },
-        ...mappedCategories,
-      ]
+    
+        const mappedCategories = sareeCategories.map((cat: any) => ({
+          name: cat.name,
+          count: categoryCountMap[cat.name] || 0,
+        }));
 
-      setCategories(updatedWithAll)
-    }
+     
+        const updatedWithAll = [
+          { name: "All", count: products.length },
+          ...mappedCategories,
+        ];
 
-    fetchCategories()
-  }, [products])
+        setCategories(updatedWithAll);
+      } catch (err) {
+        console.error("Category fetch error:", err);
+      }
+    };
 
-  /* ================= BUILD COLORS ================= */
+    fetchCategories();
+  }, [products]);
+
+
 
   useEffect(() => {
-    if (!products.length) return
+    if (!products.length) return;
 
-    const colorMap: Record<string, number> = {}
+    const colorMap: Record<string, number> = {};
 
     products.forEach((p) => {
-      if (!p.color) return
-      const key = p.color.toLowerCase()
-      colorMap[key] = (colorMap[key] || 0) + 1
-    })
+      if (!p.color) return;
+      const key = p.color.toLowerCase();
+      colorMap[key] = (colorMap[key] || 0) + 1;
+    });
 
     const result = Object.entries(colorMap).map(([name, count]) => ({
       name: name.charAt(0).toUpperCase() + name.slice(1),
       count,
       color: name,
-    }))
+    }));
 
-    setColors(result)
-  }, [products])
+    setColors(result);
+  }, [products]);
 
-  /* ================= FILTER HOOK ================= */
 
-  const filterState = useProductFilter(products)
+  const filterState = useProductFilter(products);
 
   return (
     <div className="min-h-screen bg-white">
-      {/* ================= MOBILE HEADER ================= */}
+     
       <div className="lg:hidden flex justify-between items-center px-4 py-4 border-b">
         <h1 className="text-xl font-bold">Products</h1>
         <button
@@ -165,29 +193,27 @@ const mapBackendProductsToUI = (backendProducts: any[]) => {
       </div>
 
       <div className="flex gap-6">
-        {/* ================= DESKTOP SIDEBAR ================= */}
+     
         <aside className="hidden lg:block w-64">
           <ProductFilterSidebar
-  categories={categories}
-  occasions={[]}
-  colors={colors}
-  selectedCategories={filterState.selectedCategories}
-  selectedOccasions={filterState.selectedOccasions}
-  selectedColors={filterState.selectedColors}
-  priceRange={filterState.priceRange}
-  maxPrice={filterState.maxPrice}   // ✅ ADD THIS
-  isPriceFilterEnabled={filterState.isPriceFilterEnabled}
-  onCategoryChange={filterState.handleCategoryChange}
-  onOccasionChange={filterState.handleOccasionChange}
-  onColorChange={filterState.handleColorChange}
-  onPriceRangeChange={filterState.handlePriceRangeChange}
-  onTogglePriceFilter={filterState.togglePriceFilter}
-  onClearAllFilters={filterState.clearAllFilters}
-/>
-
+            categories={categories}
+            occasions={[]}
+            colors={colors}
+            selectedCategories={filterState.selectedCategories}
+            selectedOccasions={filterState.selectedOccasions}
+            selectedColors={filterState.selectedColors}
+            priceRange={filterState.priceRange}
+            maxPrice={filterState.maxPrice} // ✅ ADD THIS
+            isPriceFilterEnabled={filterState.isPriceFilterEnabled}
+            onCategoryChange={filterState.handleCategoryChange}
+            onOccasionChange={filterState.handleOccasionChange}
+            onColorChange={filterState.handleColorChange}
+            onPriceRangeChange={filterState.handlePriceRangeChange}
+            onTogglePriceFilter={filterState.togglePriceFilter}
+            onClearAllFilters={filterState.clearAllFilters}
+          />
         </aside>
 
-        {/* ================= PRODUCTS ================= */}
         <main className="flex-1">
           <ProductGrid
             products={products}
@@ -196,34 +222,33 @@ const mapBackendProductsToUI = (backendProducts: any[]) => {
             sortBy={filterState.sortBy}
             onSortChange={filterState.setSortBy}
             pageTitle="Products"
-            breadcrumbItems={['Home', 'Products']}
+            breadcrumbItems={["Home", "Products"]}
           />
         </main>
       </div>
 
-      {/* ================= MOBILE FILTER SIDEBAR ================= */}
+   
       {filterState.isMobileFiltersOpen && (
-       <ProductFilterSidebar
-  isMobile
-  onCloseMobile={() => filterState.setIsMobileFiltersOpen(false)}
-  categories={categories}
-  occasions={[]}
-  colors={colors}
-  selectedCategories={filterState.selectedCategories}
-  selectedOccasions={filterState.selectedOccasions}
-  selectedColors={filterState.selectedColors}
-  priceRange={filterState.priceRange}
-  maxPrice={filterState.maxPrice}   // ✅ ADD THIS
-  isPriceFilterEnabled={filterState.isPriceFilterEnabled}
-  onCategoryChange={filterState.handleCategoryChange}
-  onOccasionChange={filterState.handleOccasionChange}
-  onColorChange={filterState.handleColorChange}
-  onPriceRangeChange={filterState.handlePriceRangeChange}
-  onTogglePriceFilter={filterState.togglePriceFilter}
-  onClearAllFilters={filterState.clearAllFilters}
-/>
-
+        <ProductFilterSidebar
+          isMobile
+          onCloseMobile={() => filterState.setIsMobileFiltersOpen(false)}
+          categories={categories}
+          occasions={[]}
+          colors={colors}
+          selectedCategories={filterState.selectedCategories}
+          selectedOccasions={filterState.selectedOccasions}
+          selectedColors={filterState.selectedColors}
+          priceRange={filterState.priceRange}
+          maxPrice={filterState.maxPrice} // ✅ ADD THIS
+          isPriceFilterEnabled={filterState.isPriceFilterEnabled}
+          onCategoryChange={filterState.handleCategoryChange}
+          onOccasionChange={filterState.handleOccasionChange}
+          onColorChange={filterState.handleColorChange}
+          onPriceRangeChange={filterState.handlePriceRangeChange}
+          onTogglePriceFilter={filterState.togglePriceFilter}
+          onClearAllFilters={filterState.clearAllFilters}
+        />
       )}
     </div>
-  )
+  );
 }

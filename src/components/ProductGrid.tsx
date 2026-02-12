@@ -153,6 +153,7 @@ const handleWishList =async (productId) =>{
           },
           withCredentials:true
          })
+         console.log(res)
       if(res.data.success){
         toast.success(res.data.message || res.error)
       }

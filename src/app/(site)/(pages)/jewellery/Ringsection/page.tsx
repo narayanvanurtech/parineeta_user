@@ -1,13 +1,16 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FiShoppingBag } from "react-icons/fi"
+import axios from "axios";
+import { API_BASE_URL } from "@/components/ApiUrl";
 
 // Define TypeScript interfaces
 interface Product {
-  id: number;
+  id: string;
   name: string;
+  description:string;
   image: string;
   originalPrice: number;
   salePrice: number;
@@ -19,168 +22,16 @@ interface Product {
   category: string;
 }
 
+interface Category{
+_id:string,
+name:string
+}
 export default function ShopPage() {
   const router = useRouter();
 
-  // Product data
-  const products: Product[] = [
-    {
-      id: 1,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-1.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Engagement Ring',
-      look: 'Gold',
-      priceRange: '2000 & above',
-      occasion: 'Party Wear',
-      category: 'Ring'
-    },
-    {
-      id: 2,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-2.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Band',
-      look: 'Gold',
-      priceRange: '2000 & above',
-      occasion: 'Daily Wear',
-      category: 'Ring'
-    },
-    {
-      id: 3,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-3.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Cocktail',
-      look: 'Gold',
-      priceRange: '2000 & above',
-      occasion: 'Party Wear',
-      category: 'Ring'
-    },
-    {
-      id: 4,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-4.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Solitaire',
-      look: 'Gold',
-      priceRange: '2000 & above',
-      occasion: 'Office Wear',
-      category: 'Ring'
-    },
-    {
-      id: 5,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-5.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Band',
-      look: 'Silver',
-      priceRange: '1500-1999',
-      occasion: 'Daily Wear',
-      category: 'Ring'
-    },
-    {
-      id: 6,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-6.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Engagement Ring',
-      look: 'American Diamond',
-      priceRange: '2000 & above',
-      occasion: 'Party Wear',
-      category: 'Ring'
-    },
-    {
-      id: 7,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-7.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Cocktail',
-      look: 'Pearl',
-      priceRange: '1000-1499',
-      occasion: 'Office Wear',
-      category: 'Ring'
-    },
-    {
-      id: 8,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-8.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Band',
-      look: 'Gold',
-      priceRange: '2000 & above',
-      occasion: 'Party Wear',
-      category: 'Ring'
-    },
-    {
-      id: 9,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-5.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Cocktail',
-      look: 'Pearl',
-      priceRange: '1000-1499',
-      occasion: 'Office Wear',
-      category: 'Ring'
-    },
-    {
-      id: 10,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-1.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Cocktail',
-      look: 'Pearl',
-      priceRange: '1000-1499',
-      occasion: 'Office Wear',
-      category: 'Ring'
-    },
-    {
-      id: 11,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-3.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Cocktail',
-      look: 'Pearl',
-      priceRange: '1000-1499',
-      occasion: 'Office Wear',
-      category: 'Ring'
-    },
-    {
-      id: 12,
-      name: 'Kundan Crescent Ring',
-      image: '/Images/jewellery/Ring-gold-2.png',
-      originalPrice: 60300,
-      salePrice: 43500,
-      discount: 16700,
-      type: 'Cocktail',
-      look: 'Pearl',
-      priceRange: '1000-1499',
-      occasion: 'Office Wear',
-      category: 'Ring'
-    }
-  ];
+const [products, setProducts] = useState<Product[]>([]);
+
+const [loading, setLoading] = useState(true);
 
   // Filter states with proper types
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
@@ -191,7 +42,77 @@ export default function ShopPage() {
   const [itemsPerPage, setItemsPerPage] = useState<string>('24');
   const [sortBy, setSortBy] = useState<string>('Featured');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+ const [allCategory,setAllCategory]=useState<Category[]>([])
+const token = localStorage.getItem("token")
 
+
+
+useEffect(() => {
+  const fetchProducts = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const res = await axios.get(`${API_BASE_URL}/products`, {
+        headers: { Authorization: `Bearer ${token}` },
+        withCredentials: true
+      });
+
+      const jewelleryProducts = res.data.products.filter(
+        (p: any) => p.coreCategory === "Jewellery"
+      );
+
+      const mapped: Product[] = jewelleryProducts.map((p: any) => {
+        const variant = p.variants?.[0];
+        const firstSize = variant?.sizes?.[0];
+
+        return {
+          id: p._id,
+          name: p.name,
+          description: p.description,
+          image: variant?.images?.[0] || "",
+          originalPrice: firstSize?.price || 0,
+          salePrice: firstSize?.finalPrice || 0,
+          discount:
+            (firstSize?.price || 0) - (firstSize?.finalPrice || 0),
+
+          category: p.category,
+          type: p.category,
+          look: p.colors?.[0] || "",
+          priceRange: "",
+          occasion: ""
+        };
+      });
+
+      setProducts(mapped);
+
+    } catch (err) {
+      console.error("Fetch error:", err);
+    }finally {
+      setLoading(false);
+    }
+  };
+
+  fetchProducts();
+}, []);
+
+useEffect(()=>{
+  async function fetchCategory(){
+     const res = await axios.get(`${API_BASE_URL}/categories`);
+        const backendCategories = res.data.categories || [];
+
+     
+        const jewellery = backendCategories.filter(
+          (cat: any) =>
+            cat.coreCategory && cat.coreCategory.toLowerCase() === "jewellery",
+        );
+
+        setAllCategory(jewellery)
+
+  }
+  fetchCategory()
+},[])
+
+console.log("Jewellery Categories",allCategory)
   // Toggle filter function with proper types
   const toggleFilter = (
     filterArray: string[], 
@@ -210,6 +131,7 @@ export default function ShopPage() {
     const cartItem = {
       id: product.id,
       name: product.name,
+      description: product.description,
       price: product.salePrice,
       originalPrice: product.originalPrice,
       image: product.image,
@@ -261,6 +183,37 @@ export default function ShopPage() {
       return true;
     });
   }, [products, selectedTypes, selectedLooks, selectedPriceRanges, selectedOccasions, selectedCategories]);
+const ShimmerCard = () => (
+  <div className="bg-white border border-gray-300 rounded-lg overflow-hidden animate-pulse">
+    
+    {/* Image */}
+    <div className="aspect-square bg-gray-300" />
+
+    <div className="p-4 space-y-3">
+
+      {/* Title */}
+     <div className=" flex justify-between">
+       <div className="w-1/3 space-y-3">
+        <div className="h-4 bg-gray-300 rounded w-full" />
+
+      {/* Subtitle */}
+      <div className="h-3 bg-gray-300 rounded w-full" /></div>
+
+      <div className="flex justify-end">
+        <div className="h-8 w-28 bg-gray-300 rounded" />
+      </div>
+     </div>
+
+      {/* Price row */}
+      <div className="flex items-center gap-3">
+        <div className="h-4 w-16 bg-gray-300 rounded" />
+        <div className="h-5 w-20 bg-gray-300 rounded" />
+        <div className="h-5 w-20 bg-gray-300 rounded-md" />
+      </div>
+
+    </div>
+  </div>
+);
 
   return (
     <div className="min-h-screen bg-white">
@@ -316,15 +269,15 @@ export default function ShopPage() {
                 <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Shop by Type</h2>
               </div>
               <div className="space-y-2.5 pl-4">
-                {['Engagement Ring', 'Cocktail', 'Band', 'Solitaire'].map((type: string) => (
-                  <label key={type} className="flex items-center cursor-pointer group">
+                {allCategory.map((item:Category) => (
+                  <label key={item._id} className="flex items-center cursor-pointer group">
                     <input
                       type="checkbox"
-                      checked={selectedTypes.includes(type)}
-                      onChange={() => toggleFilter(selectedTypes, setSelectedTypes, type)}
+                      checked={selectedTypes.includes(item.name)}
+                      onChange={() => toggleFilter(selectedTypes, setSelectedTypes, item.name)}
                       className="w-3.5 h-3.5 text-gray-600 border border-gray-400 rounded-sm focus:ring-0"
                     />
-                    <span className="ml-2.5 text-sm text-gray-700 group-hover:text-gray-900">{type}</span>
+                    <span className="ml-2.5 text-sm text-gray-700 group-hover:text-gray-900">{item.name}</span>
                   </label>
                 ))}
               </div>
@@ -406,7 +359,11 @@ export default function ShopPage() {
           {/* Main Content - Products Grid */}
           <main className="flex-1 p-4 lg:p-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProducts.map((product: Product) => (
+               {loading &&
+    Array.from({ length: 8 }).map((_, i) => (
+      <ShimmerCard key={i} />
+    ))}
+              {!loading && filteredProducts.map((product: Product) => (
                 <div key={product.id} className="group bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
                   {/* Product Image */}
                   <div className="relative aspect-square overflow-hidden bg-gray-50">
@@ -427,8 +384,8 @@ export default function ShopPage() {
                     {/* Product Title and Add to Cart Button in same row */}
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-sm font-medium text-gray-900 truncate">Rings</h3>
-                        <p className="text-sm text-gray-600 truncate">{product.name}</p>
+                        <h3 className="text-sm font-medium text-gray-900 truncate">{product.name}</h3>
+                        <p className="text-sm text-gray-600 truncate">{product.description}</p>
                       </div>
                       <button
                         onClick={() => handleAddToCart(product)}
@@ -457,24 +414,7 @@ export default function ShopPage() {
               ))}
             </div>
 
-            {/* No Results */}
-            {filteredProducts.length === 0 && (
-              <div className="text-center py-20">
-                <p className="text-gray-600 text-lg mb-4">No products found matching your filters</p>
-                <button
-                  onClick={() => {
-                    setSelectedTypes([]);
-                    setSelectedLooks([]);
-                    setSelectedPriceRanges([]);
-                    setSelectedOccasions([]);
-                    setSelectedCategories([]);
-                  }}
-                  className="text-yellow-600 hover:text-yellow-700 font-semibold underline"
-                >
-                  Clear all filters
-                </button>
-              </div>
-            )}
+       
           </main>
         </div>
       </div>

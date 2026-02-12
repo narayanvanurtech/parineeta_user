@@ -84,45 +84,76 @@ const mapBackendProductsToUI = (backendProducts: any[]) => {
 
   useEffect(() => {
     const fetchProducts = async () => {
-      const res = await axios.get(`${API_BASE_URL}/products`)
-      const uiProducts = mapBackendProductsToUI(res.data.products)
-      setProducts(uiProducts)
-    }
+      try {
+        const res = await axios.get(`${API_BASE_URL}/products`);
 
-    fetchProducts()
-  }, [])
+        const backendProducts = res.data.products || [];
+
+        // ✅ FILTER BY coreCategory = Sarees
+        const sareeProducts = backendProducts.filter(
+          (p: any) =>
+            p.coreCategory && p.coreCategory.toLowerCase() === "sarees",
+        );
+
+        // ✅ MAP ONLY SAREE PRODUCTS
+        const uiProducts = mapBackendProductsToUI(sareeProducts);
+
+        setProducts(uiProducts);
+      } catch (err) {
+        console.error("Product fetch error:", err);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   /* ================= FETCH CATEGORIES ================= */
 
-  useEffect(() => {
-    if (!products.length) return
+ useEffect(() => {
+  if (!products.length) return
 
-    const fetchCategories = async () => {
+  const fetchCategories = async () => {
+    try {
       const res = await axios.get(`${API_BASE_URL}/categories`)
-      const backendCategories = res.data.categories
+      const backendCategories = res.data.categories || []
 
+      // ✅ ONLY SAREE CATEGORIES
+      const sareeCategories = backendCategories.filter(
+        (cat: any) =>
+          cat.coreCategory &&
+          cat.coreCategory.toLowerCase() === "sarees"
+      )
+
+      // ✅ COUNT BASED ON CURRENT PRODUCTS
       const categoryCountMap: Record<string, number> = {}
 
       products.forEach((p) => {
+        if (!p.category) return
         categoryCountMap[p.category] =
           (categoryCountMap[p.category] || 0) + 1
       })
 
-      const mappedCategories = backendCategories.map((cat: any) => ({
+      // ✅ MAP WITH COUNTS
+      const mappedCategories = sareeCategories.map((cat: any) => ({
         name: cat.name,
         count: categoryCountMap[cat.name] || 0,
       }))
 
+      // ✅ ADD ALL OPTION
       const updatedWithAll = [
-        { name: 'All', count: products.length },
+        { name: "All", count: products.length },
         ...mappedCategories,
       ]
 
       setCategories(updatedWithAll)
-    }
 
-    fetchCategories()
-  }, [products])
+    } catch (err) {
+      console.error("Category fetch error:", err)
+    }
+  }
+
+  fetchCategories()
+}, [products])
 
   /* ================= BUILD COLORS ================= */
 
