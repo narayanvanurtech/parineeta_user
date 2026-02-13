@@ -147,6 +147,8 @@ export default function CartOverlay({ onClose }: CartOverlayProps) {
     }, 300);
   };
 
+  
+
   const handleViewFullCart = () => {
     handleClose();
     setTimeout(() => {

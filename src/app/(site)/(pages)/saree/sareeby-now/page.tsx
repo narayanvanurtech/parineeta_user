@@ -100,7 +100,7 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
-  const productId = searchParams.get('productId');
+  const productId = "698da385e342fed292205dbd";
   console.log(productId)
   const productDataParam = searchParams.get('productData');
 

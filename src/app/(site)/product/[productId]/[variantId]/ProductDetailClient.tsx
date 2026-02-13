@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import Image from "next/image";
 import { useEffect, useState, useMemo } from "react";
@@ -23,7 +23,7 @@ export default function ProductDetailClient({
   const [products, setProducts] = useState<any[]>([]);
   const [qty, setQty] = useState(1);
   const [selectedSize, setSelectedSize] = useState(
-    initialVariant.sizes?.[0] || null
+    initialVariant.sizes?.[0] || null,
   );
   const router = useRouter();
 
@@ -33,28 +33,30 @@ export default function ProductDetailClient({
     return backendProducts.flatMap((product) => {
       if (!product.variants?.length) return [];
 
-      return product.variants.map((variant: any) => {
-        if (!variant.sizes?.length) return null;
+      return product.variants
+        .map((variant: any) => {
+          if (!variant.sizes?.length) return null;
 
-        const prices = variant.sizes.map((s: any) => s.finalPrice);
-        const defaultSize = variant.sizes[0];
+          const prices = variant.sizes.map((s: any) => s.finalPrice);
+          const defaultSize = variant.sizes[0];
 
-        return {
-          id: `${product._id}-${variant._id}`,
-          productId: product._id,
-          variantId: variant._id,
+          return {
+            id: `${product._id}-${variant._id}`,
+            productId: product._id,
+            variantId: variant._id,
 
-          name: product.name,
-          description: product.description,
-          category: product.category,
+            name: product.name,
+            description: product.description,
+            category: product.category,
 
-          price: defaultSize.finalPrice,
-          originalPrice: defaultSize.price,
-          discount: defaultSize.discount,
+            price: defaultSize.finalPrice,
+            originalPrice: defaultSize.price,
+            discount: defaultSize.discount,
 
-          image: variant.images?.[0] || "",
-        };
-      }).filter(Boolean);
+            image: variant.images?.[0] || "",
+          };
+        })
+        .filter(Boolean);
     });
   };
 
@@ -76,7 +78,7 @@ export default function ProductDetailClient({
     return products.filter(
       (p) =>
         p.category === product.category &&
-        !(p.productId === product._id && p.variantId === variant._id)
+        !(p.productId === product._id && p.variantId === variant._id),
     );
   }, [products, product.category, product._id, variant._id]);
 
@@ -84,7 +86,7 @@ export default function ProductDetailClient({
 
   const handleColorChange = (color: string) => {
     const selectedVariant = product.variants.find(
-      (v: any) => v.color === color
+      (v: any) => v.color === color,
     );
     if (!selectedVariant) return;
 
@@ -126,7 +128,7 @@ export default function ProductDetailClient({
         },
         {
           headers: { Authorization: `Bearer ${token}` },
-        }
+        },
       );
 
       toast.success("Added to cart");
@@ -143,7 +145,6 @@ export default function ProductDetailClient({
   return (
     <div className="max-w-2xl mx-auto px-6 py-10 ">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-14">
-        
         <div>
           {/* MAIN IMAGE */}
           <div className="relative w-full aspect-[3/4] bg-white rounded overflow-hidden">
@@ -177,10 +178,16 @@ export default function ProductDetailClient({
           <div className="flex justify-between items-start">
             <div>
               <h1 className="text-3xl font-semibold text-gray-900">
-                {product.name}  <span className="text-xl text-red-500/60">(<span>{selectedSize.discount}%</span>)</span>
+                {product.name}{" "}
+                <span className="text-xl text-red-500/60">
+                  (<span>{selectedSize.discount}%</span>)
+                </span>
               </h1>
               <p className="text-2xl text-red-700 font-semibold mt-1">
-                ₹{selectedSize?.finalPrice || variant.price}.00  <span className="text-sm text-gray-400 line-through">{selectedSize.price}</span>
+                ₹{selectedSize?.finalPrice || variant.price}.00{" "}
+                <span className="text-sm text-gray-400 line-through">
+                  {selectedSize.discount !== 0 && selectedSize.price}
+                </span>
               </p>
             </div>
             <button className="border p-2 rounded">
@@ -239,9 +246,7 @@ export default function ProductDetailClient({
           <div className="flex items-center gap-4">
             <div className="flex border rounded">
               <button
-                onClick={() =>
-                  setQty((prev) => Math.max(1, prev - 1))
-                }
+                onClick={() => setQty((prev) => Math.max(1, prev - 1))}
                 className="px-3 py-1"
               >
                 −
@@ -252,7 +257,7 @@ export default function ProductDetailClient({
                   setQty((prev) =>
                     selectedSize
                       ? Math.min(prev + 1, selectedSize.stock)
-                      : prev + 1
+                      : prev + 1,
                   )
                 }
                 className="px-3 py-1"
@@ -269,7 +274,7 @@ export default function ProductDetailClient({
           <div className="flex gap-4 mt-4">
             <button
               onClick={handleAddToCart}
-              className="flex flex-1 items-center justify-center gap-2 border py-3 rounded font-medium"
+              className="flex  hover:text-white cursor-pointer hover:bg-[#8b0000] flex-1 items-center justify-center gap-2 border py-3 rounded font-medium"
             >
               <FiShoppingBag className="text-lg" />
               <span>Add to Cart</span>
@@ -294,15 +299,23 @@ export default function ProductDetailClient({
       {isCartOpen && <CartOverlay onClose={() => setIsCartOpen(false)} />}
       {sameCategoryProducts.length > 0 && (
         <div className="mt-20">
-          <h2 className="text-xl font-semibold mb-6">
-            Similar Products
+          <h2 className="text-xl text-center text-[#CB0342] font-semibold mb-6">
+            PEOPLE ALSO LIKE
           </h2>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div
+            className="grid 
+                        grid-cols-2 
+                        sm:grid-cols-2 
+                        md:grid-cols-2 
+                        lg:grid-cols-3 
+                        xl:grid-cols-3 
+                        gap-4 sm:gap-6"
+          >
             {sameCategoryProducts.map((product) => (
               <div
                 key={product.id}
-                className="bg-white rounded-md overflow-hidden cursor-pointer"
+                className="bg-white rounded-md  overflow-hidden  cursor-pointer"
                 onClick={() =>
                   goToProduct(product.productId, product.variantId)
                 }
@@ -334,8 +347,8 @@ export default function ProductDetailClient({
                       )}
                     </div>
 
-                    <button className="bg-[#AF8B15] text-white px-2 py-1 rounded text-xs">
-                      <FiShoppingBag />
+                    <button className="bg-[#AF8B15] text-white px-3 py-2 flex items-center  rounded text-xs">
+                      <FiShoppingBag className="mr-2" /> <h1>Add to cart</h1>
                     </button>
                   </div>
                 </div>
