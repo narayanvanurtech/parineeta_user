@@ -3,11 +3,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Search, User, Heart, ShoppingBag, Menu, X } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import CartOverlay from './CartOverlay';
 import { getCartAPI } from '@/app/api/cart.api';
 import { getWishlist } from '@/app/api/wishlist.api'; // ✅ Import wishlist API
 import { isLoggedIn } from '@/utils/auth';
+import Link from 'next/link';
 
 // Define TypeScript interfaces
 interface CartItem {
@@ -30,7 +31,7 @@ interface WishlistItem {
 }
 
 const Header = () => {
-  const [activeButton, setActiveButton] = useState<number | null>(null);
+  
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isZivaBoutique, setIsZivaBoutique] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -40,8 +41,9 @@ const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
 
+const router = useRouter();
+const pathname = usePathname();
 
   const navItems = [
     { id: 1, name: 'SAREES', href: '/saree/saree-section' },
@@ -212,7 +214,7 @@ console.log(cartItems)
 
   // Navigation handlers
   const handleNavItemClick = (itemId: number, href: string) => {
-    setActiveButton(itemId);
+    setActiveButton(href);
     
     if (itemId === 6) {
       setIsZivaBoutique(true);
@@ -281,35 +283,40 @@ console.log(cartItems)
     setIsMobileMenuOpen(false);
   };
 
-  const getButtonClass = (itemId: number) => {
-    const baseClass = "px-2 py-1 sm:px-3 md:px-4 font-medium text-gray-700 transition-all duration-300 ease-out hover:bg-amber-200 hover:text-gray-900 hover:rounded-none focus:outline-none focus:ring-2 focus:ring-amber-300 text-xs sm:text-sm md:text-base h-6 sm:h-7 md:h-8 flex items-center justify-center cursor-pointer whitespace-nowrap";
-    
-    if (activeButton === itemId) {
-      return `${baseClass} bg-amber-200 text-gray-900 rounded-none hover:bg-amber-200`;
-    }
-    
-    return `${baseClass} bg-transparent rounded-md`;
-  };
+const getButtonClass = (href: string) => {
+  const baseClass =
+    "px-2 py-1 sm:px-3 md:px-4 font-medium text-gray-700 transition-all duration-300 ease-out hover:bg-amber-200 hover:text-gray-900 hover:rounded-none focus:outline-none focus:ring-2 focus:ring-amber-300 text-xs sm:text-sm md:text-base h-6 sm:h-7 md:h-8 flex items-center justify-center cursor-pointer whitespace-nowrap";
 
-  const getMobileButtonClass = (itemId: number) => {
-    const baseClass = "w-full text-left px-4 py-3 font-medium text-gray-700 transition-all duration-300 ease-out hover:bg-amber-200 hover:text-gray-900 border-b border-gray-200 h-12 flex items-center text-sm sm:text-base";
-    
-    if (activeButton === itemId) {
-      return `${baseClass} bg-amber-200 text-gray-900 hover:bg-amber-200`;
-    }
-    
-    return `${baseClass} bg-white`;
-  };
+  // ⭐ Check if current route matches
+  const isActive = pathname.startsWith(href);
+
+  if (isActive) {
+    return `${baseClass} bg-amber-200 text-gray-900 rounded-none hover:bg-amber-200`;
+  }
+
+  return `${baseClass} bg-transparent rounded-md`;
+};
+
+ const getMobileButtonClass = (href: string) => {
+  const baseClass =
+    "w-full text-left px-4 py-3 font-medium text-gray-700 transition-all duration-300 ease-out hover:bg-amber-200 hover:text-gray-900 border-b border-gray-200 h-12 flex items-center text-sm sm:text-base";
+
+  const isActive = pathname.startsWith(href);
+
+  if (isActive) {
+    return `${baseClass} bg-amber-200 text-gray-900 hover:bg-amber-200`;
+  }
+
+  return `${baseClass} bg-white`;
+};
 
   // Determine which logo to display
-  const getLogoPath = () => {
-    if (isZivaBoutique) {
-      return "/Images/logo/Pareenita-logo.png  ";
-    } else {
-      return "/Images/logo/Pareenita-logo.png";
-    }
-  };
-
+const getLogoPath = () => {
+  if (pathname.startsWith('/ziva-boutique')) {
+    return "/Images/logo/Pareenita-logo.png";
+  }
+  return "/Images/logo/Pareenita-logo.png";
+};
   // Determine logo alt text
   const getLogoAlt = () => {
     if (isZivaBoutique) {
@@ -450,15 +457,15 @@ console.log(cartItems)
       {/* Desktop Navigation - Always visible */}
       <nav className="hidden lg:flex h-12 w-full items-center justify-center px-4 xl:px-8 font-courier bg-white shadow-sm">
         <div className="flex items-center gap-2 xl:gap-4 2xl:gap-6 max-w-7xl mx-auto overflow-x-auto">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => handleNavItemClick(item.id, item.href)}
-              className={getButtonClass(item.id)}
-            >
-              {item.name}
-            </button>
-          ))}
+         {navItems.map((item) => (
+  <button
+    key={item.id}
+    onClick={() => handleNavItemClick(item.id, item.href)}
+    className={getButtonClass(item.href)} 
+  >
+    <Link href={item.href}>{item.name}</Link>
+  </button>
+))}
         </div>
       </nav>
 
@@ -469,7 +476,7 @@ console.log(cartItems)
             <button
               key={item.id}
               onClick={() => handleNavItemClick(item.id, item.href)}
-              className={getButtonClass(item.id)}
+              className={getButtonClass(item.href)}
             >
               {item.name}
             </button>

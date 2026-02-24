@@ -537,7 +537,7 @@ export default function CombinedPage() {
 
               {/* Testimonial Text */}
               <p className="text-sm xs:text-base sm:text-lg md:text-xl lg:text-2xl text-[#3D2817] font-serif leading-relaxed mb-4 xs:mb-5 sm:mb-6 md:mb-8">
-                Lorem ipsum dolor sit amet consectetur. Facilisis non scelerisque nisl elementum quis quam. Velit scelerisque curabitur lectus ut amet dictumst.
+                We believe a saree is more than just an outfit; it is a statement of confidence, culture, and individuality. Our collection is carefully curated to suit every woman who wants to feel elegant, confident, and effortlessly stylish.
               </p>
 
               {/* Author */}

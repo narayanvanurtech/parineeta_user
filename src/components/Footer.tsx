@@ -202,7 +202,7 @@ export default function PareenitaFooter() {
           </div>
 
           {/* Services */}
-          <div>
+          {/* <div>
             <h3 className="font-semibold mb-1 xs:mb-2 text-xs xs:text-sm">Services</h3>
             <ul className="space-y-0.5 xs:space-y-1 text-white/80">
               <li>
@@ -238,8 +238,46 @@ export default function PareenitaFooter() {
                 </button>
               </li>
             </ul>
-          </div>
+          </div> */}
 
+          {/* Tracking Polices */}
+<div>
+            <h3 className="font-semibold mb-1 xs:mb-2 text-xs xs:text-sm">Order Tracking</h3>
+            <ul className="space-y-0.5 xs:space-y-1 text-white/80">
+              <li>
+                <button 
+                  onClick={() => navigateTo('/shipping-policies')} 
+                  className="hover:text-white transition-colors text-[10px] xs:text-xs cursor-pointer text-left w-full py-0.5"
+                >
+                  Shipping Policies
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => navigateTo('/return-policies')} 
+                  className="hover:text-white transition-colors text-[10px] xs:text-xs cursor-pointer text-left w-full py-0.5"
+                >
+                  Return Polices
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => navigateTo('/refund-policies')} 
+                  className="hover:text-white transition-colors text-[10px] xs:text-xs cursor-pointer text-left w-full py-0.5"
+                >
+                  Refund Policies
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => navigateTo('/support')} 
+                  className="hover:text-white transition-colors text-[10px] xs:text-xs cursor-pointer text-left w-full py-0.5"
+                >
+                  support
+                </button>
+              </li>
+            </ul>
+          </div> 
           {/* Zivaa Boutique */}
           <div>
             <h3 className="font-semibold mb-1 xs:mb-2 text-xs xs:text-sm">Zivaa Boutique</h3>
