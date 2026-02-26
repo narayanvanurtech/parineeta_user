@@ -43,8 +43,8 @@ export default function ZivaBoutique() {
   // For India: +91 (country code) then 10-digit number
   // WhatsApp: Remove all special characters and spaces, keep country code without +
   // Phone: Keep + for calls
-  const whatsappNumber = "918093022501"; // No + sign, no spaces
-  const phoneNumber = "+918093022501"; // With + sign, no spaces
+  const whatsappNumber = "918249109055"; // No + sign, no spaces
+  const phoneNumber = "+918249109055"; // With + sign, no spaces
 
   // WhatsApp message - you can customize this default message
   const defaultWhatsAppMessage =
@@ -126,7 +126,7 @@ export default function ZivaBoutique() {
   // WhatsApp function - opens WhatsApp with pre-filled message to client
   const handleWhatsAppClick = () => {
     // Format: https://wa.me/PHONE_NUMBER?text=URL_ENCODED_MESSAGE
-    // For India: 918093022501 (91 is country code, 8093022501 is the number)
+    // For India: 918249109055 (91 is country code, 8249109055 is the number)
     const encodedMessage = encodeURIComponent(defaultWhatsAppMessage);
     const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
 
@@ -244,8 +244,14 @@ export default function ZivaBoutique() {
         </div>
 
         {/* Content */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-white z-10 px-4 max-w-4xl mx-auto">
+        <div
+  className="absolute inset-0 flex items-center justify-center 
+             bg-cover bg-center bg-no-repeat"
+  style={{ backgroundImage: "url('\Image (4).png')" }}
+
+> 
+
+          <div className="text-center  text-white z-10 px-4 max-w-4xl mx-auto">
             <div className="flex flex-col sm:flex-row items-center justify-center mb-3 sm:mb-4">
               <ShoppingBag className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 mr-0 sm:mr-3 mb-2 sm:mb-0 drop-shadow-lg" />
               <h1 className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl font-bold tracking-wide drop-shadow-lg text-center sm:text-left">

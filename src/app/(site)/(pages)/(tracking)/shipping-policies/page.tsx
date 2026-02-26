@@ -241,7 +241,7 @@ export default function ShippingPolicyPage() {
           </p>
           <p>
             For queries, contact:{" "}
-            <span className="font-semibold">support@parineeta.com</span>
+            <span className="font-semibold">info@pareenita.com</span>
           </p>
         </SectionCard>
 
@@ -249,8 +249,8 @@ export default function ShippingPolicyPage() {
         <SectionCard title="Contact Us">
           <p>If you have questions regarding shipping policies:</p>
           <div className="mt-4 space-y-2">
-            <p><span className="font-semibold">Phone:</span> +91 9124725574</p>
-            <p><span className="font-semibold">Email:</span> support@parineeta.com</p>
+            <p><span className="font-semibold">Phone:</span> +91 8249109055</p>
+            <p><span className="font-semibold">Email:</span> info@pareenita.com</p>
           </div>
         </SectionCard>
 

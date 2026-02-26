@@ -212,8 +212,8 @@ export default function RefundPolicyPage() {
             <p className="mb-4">
               For any queries regarding refunds, cancellations, or grievances:
             </p>
-            <p><strong>Email:</strong> grievance@parineeta.in</p>
-            <p><strong>Phone:</strong> +91 9124725574</p>
+            <p><strong>Email:</strong> sasmita.sahoo@pareenita.com</p>
+            <p><strong>Phone:</strong> +91 8249109055</p>
           </div>
         </section>
       </div>

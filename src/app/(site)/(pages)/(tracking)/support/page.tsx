@@ -49,13 +49,13 @@ export default function SupportPage() {
           <div className="grid md:grid-cols-2 gap-6">
             <Card title="Email Support">
               <p>For detailed inquiries and documentation</p>
-              <p className="font-semibold mt-3">grievance@parineeta.in</p>
+              <p className="font-semibold mt-3">sasmita.sahoo@pareenita.com</p>
               <p className="text-sm text-gray-500">24/7 Response</p>
             </Card>
 
             <Card title="Phone Support">
               <p>Speak with our customer care team</p>
-              <p className="font-semibold mt-3">+91 9124725574</p>
+              <p className="font-semibold mt-3">+91 8249109055</p>
               <p className="text-sm text-gray-500">10:00 AM - 7:00 PM IST</p>
             </Card>
 
@@ -68,7 +68,36 @@ export default function SupportPage() {
             <Card title="Physical Centre">
               <p>Visit our showroom in Bhubaneswar</p>
               <p className="font-semibold mt-3">
-                Bhubaneswar, Odisha, India
+                <ul>
+  <li>
+    <strong>PAREENITA – Master Canteen</strong><br />
+    108C, Lalchand Market Complex,<br />
+    In front of Veenit Hotel,<br />
+    Master Canteen, Bhubaneswar
+  </li>
+
+  <li>
+    <strong>PAREENITA – DN Regalia Mall</strong><br />
+    1st Floor, In front of Food Court,<br />
+    DN Regalia Mall, Patrapada,<br />
+    Bhubaneswar
+  </li>
+
+  <li>
+    <strong>ZIVAA-1 – DN Oxy Park</strong><br />
+    Ground Floor,<br />
+    DN Oxy Park Commercial Complex,<br />
+    Dumduma, Bhubaneswar
+  </li>
+
+  <li>
+    <strong>ZIVAA-1 – Subham Market Complex</strong><br />
+    1st Floor,<br />
+    Subham Market Complex,<br />
+    Near Ram Mandir,<br />
+    Bhubaneswar
+  </li>
+</ul>
               </p>
               <p className="text-sm text-gray-500">10:00 AM - 7:00 PM IST</p>
             </Card>
@@ -76,7 +105,7 @@ export default function SupportPage() {
         </section>
 
         {/* Quick Links */}
-        <section>
+        {/* <section>
           <h2 className="text-2xl font-semibold mb-8">Quick Links</h2>
 
           <div className="grid md:grid-cols-3 gap-6">
@@ -90,10 +119,10 @@ export default function SupportPage() {
               Understand our refund and cancellation terms
             </Card>
           </div>
-        </section>
+        </section> */}
 
         {/* FAQ */}
-        <section>
+        {/* <section>
           <h2 className="text-2xl font-semibold mb-8">
             Frequently Asked Questions
           </h2>
@@ -122,10 +151,10 @@ export default function SupportPage() {
               </div>
             ))}
           </div>
-        </section>
+        </section> */}
 
         {/* Feedback */}
-        <section className="bg-white p-8 rounded-xl border">
+        {/* <section className="bg-white p-8 rounded-xl border">
           <h2 className="text-2xl font-semibold mb-4">
             We'd Love Your Feedback
           </h2>
@@ -135,15 +164,15 @@ export default function SupportPage() {
             please share it with us.
           </p>
           <p><strong>Email:</strong> feedback@parineeta.in</p>
-          <p><strong>Phone:</strong> +91 9124725574</p>
+          <p><strong>Phone:</strong>+91 8249109055</p>
           <p className="mt-4 text-sm text-gray-500">
             All feedback is reviewed by our management team and helps
             us serve you better.
           </p>
-        </section>
+        </section> */}
 
         {/* Important Info */}
-        <section>
+        {/* <section>
           <h2 className="text-2xl font-semibold mb-8">
             Important Information
           </h2>
@@ -168,7 +197,7 @@ export default function SupportPage() {
               request your Order ID and email address.
             </InfoCard>
           </div>
-        </section>
+        </section> */}
 
       </div>
     </div>

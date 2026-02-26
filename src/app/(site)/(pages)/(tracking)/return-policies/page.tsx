@@ -199,8 +199,8 @@ export default function ReplacementPolicyPage() {
             </p>
 
             <div className="space-y-2 text-gray-800">
-              <p><span className="font-semibold">Email:</span> grievance@parineeta.in</p>
-              <p><span className="font-semibold">Phone:</span> +91 9124725574</p>
+              <p><span className="font-semibold">Email:</span> sasmita.sahoo@pareenita.com</p>
+              <p><span className="font-semibold">Phone:</span> +91 8249109055</p>
             </div>
           </Card>
         </section>
